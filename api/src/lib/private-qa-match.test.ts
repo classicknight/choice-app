@@ -46,8 +46,9 @@ test("never returns a private QA profile that the owner has already matched", ()
 test("returns no private QA profile after the complete pool was used", () => {
   const seenProfileIds = new Set<string>();
 
-  for (let day = 11; day <= 22; day += 1) {
-    const profile = getPrivateQaProfileForOwner("tester-1", `2026-08-${day}`);
+  for (let dayOffset = 0; dayOffset < 16; dayOffset += 1) {
+    const date = new Date(Date.UTC(2026, 7, 11 + dayOffset));
+    const profile = getPrivateQaProfileForOwner("tester-1", date.toISOString().slice(0, 10));
     seenProfileIds.add(profile.id);
   }
 

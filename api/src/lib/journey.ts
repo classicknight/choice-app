@@ -300,8 +300,8 @@ function buildPhaseSchedule(releaseAt: Date) {
       ? setTimeOfDay(releaseAt, testSchedule.phaseTwoHour, testSchedule.phaseTwoMinute)
       : addMinutes(release, testSchedule.stepMinutes);
     const phaseThreeStart = addMinutes(phaseTwoStart, testSchedule.stepMinutes);
-    const phaseFourStart = addMinutes(phaseTwoStart, testSchedule.stepMinutes * 2);
-    const phaseFiveStart = addMinutes(phaseTwoStart, testSchedule.stepMinutes * 3);
+    const phaseFourStart = phaseThreeStart;
+    const phaseFiveStart = phaseThreeStart;
 
     return {
       release,
@@ -309,7 +309,7 @@ function buildPhaseSchedule(releaseAt: Date) {
       phaseTwoStart,
       phaseTwoDeadline: phaseThreeStart,
       phaseThreeStart,
-      phaseThreeDeadline: phaseFourStart,
+      phaseThreeDeadline: phaseThreeStart,
       phaseFourStart,
       phaseFiveStart,
     };
@@ -321,9 +321,9 @@ function buildPhaseSchedule(releaseAt: Date) {
     phaseTwoStart: addBerlinCalendarDaysAtTime(releaseAt, 1, MATCH_RELEASE_HOUR, 0),
     phaseTwoDeadline: addBerlinCalendarDaysAtTime(releaseAt, 1, MATCH_DECISION_HOUR, 0),
     phaseThreeStart: addBerlinCalendarDaysAtTime(releaseAt, 2, MATCH_RELEASE_HOUR, 0),
-    phaseThreeDeadline: addBerlinCalendarDaysAtTime(releaseAt, 2, MATCH_DECISION_HOUR, 0),
-    phaseFourStart: addBerlinCalendarDaysAtTime(releaseAt, 3, MATCH_RELEASE_HOUR, 0),
-    phaseFiveStart: addBerlinCalendarDaysAtTime(releaseAt, 3, MATCH_DECISION_HOUR, 0),
+    phaseThreeDeadline: addBerlinCalendarDaysAtTime(releaseAt, 2, MATCH_RELEASE_HOUR, 0),
+    phaseFourStart: addBerlinCalendarDaysAtTime(releaseAt, 2, MATCH_RELEASE_HOUR, 0),
+    phaseFiveStart: addBerlinCalendarDaysAtTime(releaseAt, 2, MATCH_RELEASE_HOUR, 0),
   };
 }
 
@@ -798,17 +798,6 @@ async function syncJourneyPhaseNotifications(
   const phaseOneChatStarted = userMessages.length > 0;
   const phaseOneBothContinue = phaseOneCanAdvanceToPhaseTwo(match, phaseOneChatStarted);
 
-  const phaseTwoResults = parseJsonList<JourneyPhaseTwoRoundResult>(match.phaseTwoResults);
-  const phaseTwoReady = match.phaseTwoStage === PhaseTwoStage.RESULT && phaseTwoResults.length > 0;
-  const phaseTwoCompatibility = phaseTwoReady
-    ? Math.round(
-        phaseTwoResults.reduce((sum, entry) => sum + entry.compatibility, 0) / phaseTwoResults.length,
-      )
-    : 0;
-  const phaseThreeQualified = phaseTwoReady && phaseTwoCompatibility > PHASE_THREE_THRESHOLD;
-  const phaseThreeAnyLeave = phaseThreeHasLeave(match);
-  const phaseThreeBothStay = phaseThreeStaysOpen(match);
-
   if (
     phaseOneStarterUserId
     && !phaseOneChatStarted
@@ -831,7 +820,7 @@ async function syncJourneyPhaseNotifications(
     });
   }
 
-  if (phaseOneBothContinue && now >= schedule.phaseTwoStart && now < schedule.phaseTwoDeadline) {
+  if (phaseOneBothContinue && now >= schedule.phaseTwoStart) {
     const phaseTwoStarterUserId = getPhaseTwoStarterUserId(match);
     const phaseTwoPartnerUserId = getPhaseTwoPartnerUserId(match);
 
@@ -841,8 +830,8 @@ async function syncJourneyPhaseNotifications(
         matchId: match.id,
         kind: "phase-two-start",
         contextKey: `phase-two-start:${match.id}:${phaseTwoStarterUserId}`,
-        title: "Ihr seid jetzt in Phase 2",
-        body: "Du beginnst diese Runde. Beantworte zuerst alle 3 Fragen.",
+        title: "Phase 2 ist freigeschaltet",
+        body: "Die Choice-Runde ist jetzt freiwillig geöffnet. Euer Chat bleibt unabhängig davon offen.",
         channelId: "phase-updates",
         data: {
           type: "phase-two-start",
@@ -854,8 +843,8 @@ async function syncJourneyPhaseNotifications(
         matchId: match.id,
         kind: "phase-two-start",
         contextKey: `phase-two-start:${match.id}:${phaseTwoPartnerUserId}`,
-        title: "Ihr seid jetzt in Phase 2",
-        body: `${getParticipantProfileName(match, phaseTwoStarterUserId)} beginnt diese Runde. Danach bist du dran.`,
+        title: "Phase 2 ist freigeschaltet",
+        body: "Die Choice-Runde ist jetzt freiwillig geöffnet. Euer Chat bleibt unabhängig davon offen.",
         channelId: "phase-updates",
         data: {
           type: "phase-two-start",
@@ -863,33 +852,9 @@ async function syncJourneyPhaseNotifications(
         },
       }),
     ]);
-
-    if (!phaseTwoReady) {
-      const currentResponderUserId =
-        match.phaseTwoStage === PhaseTwoStage.PARTNER
-          ? getPhaseTwoPartnerUserId(match)
-          : phaseTwoStarterUserId;
-      const phaseTwoWarningAt = new Date(schedule.phaseTwoDeadline.getTime() - PHASE_WARNING_LEAD_MS);
-
-      if (now >= phaseTwoWarningAt && now < schedule.phaseTwoDeadline) {
-        await sendJourneyNotificationToUser({
-          userId: currentResponderUserId,
-          matchId: match.id,
-          kind: "phase-two-warning",
-          contextKey: `phase-two-warning:${match.id}:${currentResponderUserId}`,
-          title: "Es droht ein Strafpunkt",
-          body: "Du bist gerade mit Phase 2 dran. Wenn du jetzt nicht mitmachst, droht ein Strafpunkt.",
-          channelId: "fair-play",
-          data: {
-            type: "phase-two-warning",
-            matchId: match.id,
-          },
-        });
-      }
-    }
   }
 
-  if (phaseTwoReady && phaseThreeQualified && now >= schedule.phaseThreeStart && now < schedule.phaseThreeDeadline) {
+  if (phaseOneBothContinue && now >= schedule.phaseThreeStart) {
     await Promise.allSettled([
       sendJourneyNotificationToUser({
         userId: match.userAId,
@@ -897,7 +862,7 @@ async function syncJourneyPhaseNotifications(
         kind: "phase-three-start",
         contextKey: `phase-three-start:${match.id}:${match.userAId}`,
         title: "Ihr seid jetzt in Phase 3",
-        body: "Nach Chat und Spiel kannst du deine erste Entscheidung einmal neu bewerten. Ohne Änderung bleibt dieses Match bestehen.",
+        body: "Euer Raum bleibt offen. Ihr könnt ohne Unterbrechung weiterschreiben.",
         channelId: "phase-updates",
         data: {
           type: "phase-three-start",
@@ -910,7 +875,7 @@ async function syncJourneyPhaseNotifications(
         kind: "phase-three-start",
         contextKey: `phase-three-start:${match.id}:${match.userBId}`,
         title: "Ihr seid jetzt in Phase 3",
-        body: "Nach Chat und Spiel kannst du deine erste Entscheidung einmal neu bewerten. Ohne Änderung bleibt dieses Match bestehen.",
+        body: "Euer Raum bleibt offen. Ihr könnt ohne Unterbrechung weiterschreiben.",
         channelId: "phase-updates",
         data: {
           type: "phase-three-start",
@@ -918,107 +883,6 @@ async function syncJourneyPhaseNotifications(
         },
       }),
     ]);
-
-    const phaseThreeReminderAt = new Date(schedule.phaseThreeDeadline.getTime() - PHASE_WARNING_LEAD_MS);
-    if (now >= phaseThreeReminderAt && now < schedule.phaseThreeDeadline) {
-      if (match.phaseThreeUserADecision === ParticipantDecision.UNDECIDED) {
-        await sendJourneyNotificationToUser({
-          userId: match.userAId,
-          matchId: match.id,
-          kind: "phase-three-reminder",
-          contextKey: `phase-three-reminder:${match.id}:${match.userAId}`,
-          title: "Neues Match noch möglich",
-          body: "Wenn du lieber neu starten willst, kannst du das heute noch ändern. Sonst bleibt dieses Match bestehen.",
-          channelId: "fair-play",
-          data: {
-            type: "phase-three-reminder",
-            matchId: match.id,
-          },
-        });
-      }
-
-      if (match.phaseThreeUserBDecision === ParticipantDecision.UNDECIDED) {
-        await sendJourneyNotificationToUser({
-          userId: match.userBId,
-          matchId: match.id,
-          kind: "phase-three-reminder",
-          contextKey: `phase-three-reminder:${match.id}:${match.userBId}`,
-          title: "Neues Match noch möglich",
-          body: "Wenn du lieber neu starten willst, kannst du das heute noch ändern. Sonst bleibt dieses Match bestehen.",
-          channelId: "fair-play",
-          data: {
-            type: "phase-three-reminder",
-            matchId: match.id,
-          },
-        });
-      }
-    }
-  }
-
-  if (phaseThreeQualified && !phaseThreeAnyLeave && now >= schedule.phaseFourStart && now < schedule.phaseFiveStart) {
-    await Promise.allSettled([
-      sendJourneyNotificationToUser({
-        userId: match.userAId,
-        matchId: match.id,
-        kind: "phase-four-start",
-        contextKey: `phase-four-start:${match.id}:${match.userAId}`,
-        title: "Ihr seid jetzt in Phase 4",
-        body: `Choice pausiert euren Chat jetzt bewusst. Die Entscheidung bleibt aber noch bis ${schedule.phaseFiveStart.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} offen.`,
-        channelId: "phase-updates",
-        data: {
-          type: "phase-four-start",
-          matchId: match.id,
-        },
-      }),
-      sendJourneyNotificationToUser({
-        userId: match.userBId,
-        matchId: match.id,
-        kind: "phase-four-start",
-        contextKey: `phase-four-start:${match.id}:${match.userBId}`,
-        title: "Ihr seid jetzt in Phase 4",
-        body: `Choice pausiert euren Chat jetzt bewusst. Die Entscheidung bleibt aber noch bis ${schedule.phaseFiveStart.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" })} offen.`,
-        channelId: "phase-updates",
-        data: {
-          type: "phase-four-start",
-          matchId: match.id,
-        },
-      }),
-    ]);
-  }
-
-  if (phaseThreeQualified && phaseThreeBothStay && now >= schedule.phaseFiveStart) {
-    await Promise.allSettled([
-      sendJourneyNotificationToUser({
-        userId: match.userAId,
-        matchId: match.id,
-        kind: "phase-five-start",
-        contextKey: `phase-five-start:${match.id}:${match.userAId}`,
-        title: "Phase 5 ist jetzt da",
-        body: "Euer Choice Award wartet auf euch.",
-        channelId: "phase-updates",
-        data: {
-          type: "phase-five-start",
-          matchId: match.id,
-        },
-      }),
-      sendJourneyNotificationToUser({
-        userId: match.userBId,
-        matchId: match.id,
-        kind: "phase-five-start",
-        contextKey: `phase-five-start:${match.id}:${match.userBId}`,
-        title: "Phase 5 ist jetzt da",
-        body: "Euer Choice Award wartet auf euch.",
-        channelId: "phase-updates",
-        data: {
-          type: "phase-five-start",
-          matchId: match.id,
-        },
-      }),
-    ]);
-  }
-
-  if (phaseThreeAnyLeave) {
-    return;
   }
 }
 
@@ -1773,7 +1637,7 @@ export function resolveNextJourneyReleaseAt(now: Date, latestClosedAt: Date | nu
     ? now < currentCycleSchedule.decisionDeadline
       ? currentCycleRelease
       : getNextMatchReleaseAt(now)
-    : addBerlinCalendarDaysAtTime(now, 1, MATCH_RELEASE_HOUR, 0);
+    : getNextMatchReleaseAt(now);
   const requestedRelease = latestClosedAt
     ? addBerlinCalendarDaysAtTime(latestClosedAt, 1, MATCH_RELEASE_HOUR, 0)
     : null;
@@ -2083,9 +1947,8 @@ async function findJourneyMatchForUser(userId: string, now: Date): Promise<Match
 
   if (pending) {
     if (!getJourneyTestScheduleConfig(now)) {
-      const earliestReleaseAfterCreation = addBerlinCalendarDaysAtTime(
+      const earliestReleaseAfterCreation = getNextBerlinDateAtTime(
         pending.createdAt,
-        1,
         MATCH_RELEASE_HOUR,
         0,
       );
@@ -2201,63 +2064,6 @@ async function applyJourneyLifecycle(match: MatchWithRelations, now: Date) {
     return getMatchById(match.id);
   }
 
-  const phaseTwoResults = parseJsonList<JourneyPhaseTwoRoundResult>(match.phaseTwoResults);
-  const phaseTwoReady = match.phaseTwoStage === PhaseTwoStage.RESULT && phaseTwoResults.length > 0;
-  const phaseTwoCompatibility = phaseTwoReady
-    ? Math.round(
-        phaseTwoResults.reduce((sum, entry) => sum + entry.compatibility, 0) / phaseTwoResults.length,
-      )
-    : 0;
-  const phaseThreeQualified = phaseTwoReady && phaseTwoCompatibility > PHASE_THREE_THRESHOLD;
-  const phaseThreeBothStay = phaseThreeStaysOpen(match);
-
-  if (
-    match.status === MatchStatus.ACTIVE
-    && phaseOneCanAdvanceToPhaseTwo(match, userMessages.length > 0)
-    && !phaseTwoReady
-    && now >= schedule.phaseTwoDeadline
-    && !match.phaseTwoPenaltyAppliedAt
-  ) {
-    const currentResponderUserId =
-      match.phaseTwoStage === PhaseTwoStage.PARTNER
-        ? match.phaseTwoPartnerUserId
-        : match.phaseTwoStarterUserId ?? chooseStableStarterUserId(match.userAId, match.userBId);
-
-    if (currentResponderUserId) {
-      await applySystemPenalty({
-        userId: currentResponderUserId,
-        reason: "PHASE_TWO_NOT_PLAYED",
-        contextKey: `phase-two-missed:${match.id}:${currentResponderUserId}`,
-        note: "Phase 2 wurde nicht rechtzeitig gespielt.",
-      });
-
-      await prisma.$transaction([
-        prisma.match.update({
-          where: { id: match.id },
-          data: {
-            phaseTwoPenaltyAppliedAt: now,
-            status: MatchStatus.DISCARDED,
-            closedAt: schedule.phaseTwoDeadline,
-          },
-        }),
-        prisma.chat.updateMany({
-          where: { matchId: match.id },
-          data: {
-            archivedAt: now,
-          },
-        }),
-      ]);
-
-      await sendJourneyClosureNotifications(
-        match,
-        "phase-two-not-completed",
-        [currentResponderUserId],
-      );
-
-      return getMatchById(match.id);
-    }
-  }
-
   if (
     match.status === MatchStatus.ACTIVE
     && now >= schedule.decisionDeadline
@@ -2286,65 +2092,8 @@ async function applyJourneyLifecycle(match: MatchWithRelations, now: Date) {
 
   if (
     match.status === MatchStatus.ACTIVE
-    && phaseTwoReady
-    && !phaseThreeQualified
+    && phaseOneCanAdvanceToPhaseTwo(match, userMessages.length > 0)
     && now >= schedule.phaseThreeStart
-  ) {
-    await prisma.$transaction([
-      prisma.match.update({
-        where: { id: match.id },
-        data: {
-          status: MatchStatus.DISCARDED,
-          closedAt: schedule.phaseThreeStart,
-        },
-      }),
-      prisma.chat.updateMany({
-        where: { matchId: match.id },
-        data: {
-          archivedAt: schedule.phaseThreeStart,
-        },
-      }),
-    ]);
-
-    await sendJourneyClosureNotifications(match, "phase-two-not-compatible");
-
-    return getMatchById(match.id);
-  }
-
-  const pendingPostGameDecisionDeadline = getPendingPostGameDecisionDeadline(match, schedule);
-
-  if (
-    (match.status === MatchStatus.ACTIVE || match.status === MatchStatus.KEPT)
-    && phaseThreeQualified
-    && pendingPostGameDecisionDeadline
-    && now >= pendingPostGameDecisionDeadline
-  ) {
-    await prisma.$transaction([
-      prisma.match.update({
-        where: { id: match.id },
-        data: {
-          status: MatchStatus.DISCARDED,
-          closedAt: pendingPostGameDecisionDeadline,
-        },
-      }),
-      prisma.chat.updateMany({
-        where: { matchId: match.id },
-        data: {
-          archivedAt: pendingPostGameDecisionDeadline,
-        },
-      }),
-    ]);
-
-    await sendJourneyClosureNotifications(match, "post-game-new-match");
-
-    return getMatchById(match.id);
-  }
-
-  if (
-    match.status === MatchStatus.ACTIVE
-    && phaseThreeQualified
-    && phaseThreeBothStay
-    && now >= schedule.phaseFiveStart
   ) {
     await prisma.match.update({
       where: { id: match.id },
@@ -2592,14 +2341,6 @@ function mapMessage(
 export function getJourneyEncounterPhaseReached(scheduledFor: Date, referenceAt: Date): 1 | 2 | 3 | 4 | 5 {
   const schedule = buildPhaseSchedule(scheduledFor);
 
-  if (referenceAt >= schedule.phaseFiveStart) {
-    return 5;
-  }
-
-  if (referenceAt >= schedule.phaseFourStart) {
-    return 4;
-  }
-
   if (referenceAt >= schedule.phaseThreeStart) {
     return 3;
   }
@@ -2626,7 +2367,7 @@ function getJourneyEncounterOutcome(
   >,
 ): JourneyEncounter["outcome"] {
   if (!match.closedAt) {
-    return match.status === MatchStatus.KEPT ? "CHOICE_AWARD" : "ACTIVE";
+    return "ACTIVE";
   }
 
   if (match.phaseOneStarterPenaltyAppliedAt) {
@@ -2661,7 +2402,7 @@ function getJourneyEncounterOutcome(
   }
 
   if (match.status === MatchStatus.KEPT) {
-    return "CHOICE_AWARD";
+    return "MATCH_ENDED";
   }
 
   return "MATCH_ENDED";
@@ -2899,35 +2640,9 @@ export async function createJourneyMessage(input: {
   const userMessages = (match.chat?.messages ?? []).filter((message) => message.kind !== MessageKind.SYSTEM);
   const phaseOneChatStarted = userMessages.length > 0;
   const viewerStarts = match.phaseOneStarterUserId === input.userId;
-  const phaseTwoResults = parseJsonList<JourneyPhaseTwoRoundResult>(match.phaseTwoResults);
-  const phaseTwoReady = match.phaseTwoStage === PhaseTwoStage.RESULT && phaseTwoResults.length > 0;
-  const phaseTwoCompatibility = phaseTwoReady
-    ? Math.round(phaseTwoResults.reduce((sum, entry) => sum + entry.compatibility, 0) / phaseTwoResults.length)
-    : 0;
-  const phaseThreeQualified = phaseTwoReady && phaseTwoCompatibility > PHASE_THREE_THRESHOLD;
   const viewerPhaseOneDecision =
     input.userId === match.userAId ? match.userADecision : match.userBDecision;
-  const viewerPhaseThreeDecision =
-    input.userId === match.userAId ? match.phaseThreeUserADecision : match.phaseThreeUserBDecision;
-  const partnerPhaseThreeDecision =
-    input.userId === match.userAId ? match.phaseThreeUserBDecision : match.phaseThreeUserADecision;
-  const viewerSelectedNewMatch =
-    viewerPhaseOneDecision === ParticipantDecision.DISCARD
-    || viewerPhaseThreeDecision === ParticipantDecision.DISCARD;
-  const phaseThreeViewerKeepsChat = phaseThreeQualified && viewerPhaseThreeDecision !== ParticipantDecision.DISCARD;
-  const phaseFiveChatUnlocked =
-    phaseThreeQualified
-    && viewerPhaseThreeDecision !== ParticipantDecision.DISCARD
-    && partnerPhaseThreeDecision !== ParticipantDecision.DISCARD
-    && now >= schedule.phaseFiveStart;
-  const phaseTwoChatUnlocked =
-    (
-      phaseTwoReady
-      && now >= schedule.phaseTwoStart
-      && now < schedule.phaseThreeStart
-      && viewerPhaseThreeDecision !== ParticipantDecision.DISCARD
-    )
-    || (phaseThreeQualified && phaseThreeViewerKeepsChat && now >= schedule.phaseThreeStart && now < schedule.phaseFourStart);
+  const viewerSelectedNewMatch = viewerPhaseOneDecision === ParticipantDecision.DISCARD;
   const phaseOneChatUnlocked =
     now >= match.scheduledFor
     && (
@@ -2938,13 +2653,13 @@ export async function createJourneyMessage(input: {
         && phaseOneCanAdvanceToPhaseTwo(match, phaseOneChatStarted)
       )
     );
-  const phaseTwoRoundInProgress = Boolean(match.phaseTwoStage) && !phaseTwoReady;
+  const ongoingChatUnlocked =
+    now >= schedule.phaseTwoStart
+    && phaseOneCanAdvanceToPhaseTwo(match, phaseOneChatStarted);
   const canWrite =
     !viewerSelectedNewMatch
-    && !phaseTwoRoundInProgress
     && (
-      phaseFiveChatUnlocked
-      || phaseTwoChatUnlocked
+      ongoingChatUnlocked
       || phaseOneChatUnlocked
     );
 
@@ -3299,48 +3014,8 @@ export async function setPhaseThreeDecision(input: {
   userId: string;
   decision: "stay" | "new-match";
 }) {
-  const resolved = await requireCurrentReleasedMatch(input.userId);
-
-  if (!resolved.ok) {
-    return resolved;
-  }
-
-  const { match, now } = resolved;
-  const schedule = buildPhaseSchedule(match.scheduledFor);
-  const phaseTwoResults = parseJsonList<JourneyPhaseTwoRoundResult>(match.phaseTwoResults);
-  const phaseTwoReady = match.phaseTwoStage === PhaseTwoStage.RESULT && phaseTwoResults.length > 0;
-  const phaseTwoCompatibility = phaseTwoReady
-    ? Math.round(phaseTwoResults.reduce((sum, entry) => sum + entry.compatibility, 0) / phaseTwoResults.length)
-    : 0;
-
-  if (
-    !phaseTwoReady
-    || phaseTwoCompatibility <= PHASE_THREE_THRESHOLD
-    || !isPostGameDecisionWindowOpen(match, schedule, now)
-  ) {
-    return { ok: false as const, reason: "PHASE_THREE_NOT_AVAILABLE" as const };
-  }
-
-  const decision = input.decision === "stay" ? ParticipantDecision.KEEP : ParticipantDecision.DISCARD;
-  const decisionUpdatedAt = input.decision === "new-match" ? now : null;
-
-  await prisma.match.update({
-    where: { id: match.id },
-    data: input.userId === match.userAId
-      ? {
-          phaseThreeUserADecision: decision,
-          phaseThreeUserADecisionUpdatedAt: decisionUpdatedAt,
-        }
-      : {
-          phaseThreeUserBDecision: decision,
-          phaseThreeUserBDecisionUpdatedAt: decisionUpdatedAt,
-        },
-  });
-
-  return {
-    ok: true as const,
-    journey: await getCurrentJourneyForUser(input.userId),
-  };
+  void input;
+  return { ok: false as const, reason: "PHASE_THREE_NOT_AVAILABLE" as const };
 }
 
 export async function blockJourneyPartner(input: {

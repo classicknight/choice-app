@@ -21,6 +21,7 @@ type PrivateQaProfileTemplate = {
   id: string;
   firstName: string;
   age: number;
+  pronouns?: "sie/ihr" | "er/ihm";
   city: string;
   selfDescription: string;
   interests: string[];
@@ -165,6 +166,54 @@ const PRIVATE_QA_PROFILES: PrivateQaProfileTemplate[] = [
     conversationStyle: "calm",
     imageUri: "https://images.unsplash.com/photo-1534751516642-a1af1ef26a56?auto=format&fit=crop&w=1200&q=80",
   },
+  {
+    id: "noah",
+    firstName: "Noah",
+    age: 27,
+    pronouns: "er/ihm",
+    city: "Bochum",
+    selfDescription: "Kino, gute Restaurants und spontane Abende mit Freunden. Ich mag ehrliche Menschen, die auch ueber sich selbst lachen koennen.",
+    interests: ["Filme", "Restaurants", "Freunde", "Reisen"],
+    dealbreaker: "Pro: Humor, Ehrlichkeit, echtes Interesse | No-Gos: Spielchen, Respektlosigkeit",
+    conversationStyle: "warm",
+    imageUri: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "elias",
+    firstName: "Elias",
+    age: 26,
+    pronouns: "er/ihm",
+    city: "Dortmund",
+    selfDescription: "Konzerte, Fotografie und Kaffee in der Sonne. Ich mag direkte Gespraeche, wenn sie trotzdem leicht bleiben.",
+    interests: ["Musik", "Fotografie", "Cafes", "Konzerte"],
+    dealbreaker: "Pro: Offenheit, Waerme, Initiative | No-Gos: Ghosting, unklare Absichten",
+    conversationStyle: "playful",
+    imageUri: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "jonas",
+    firstName: "Jonas",
+    age: 28,
+    pronouns: "er/ihm",
+    city: "Essen",
+    selfDescription: "Kochen, Sport und kleine Wochenendtrips. Mir sind Verlaesslichkeit und ein entspannter Umgang miteinander wichtig.",
+    interests: ["Kochen", "Sport", "Reisen", "Spaziergaenge"],
+    dealbreaker: "Pro: Verlaesslichkeit, Humor, Klarheit | No-Gos: Druck, staendiges Absagen",
+    conversationStyle: "clear",
+    imageUri: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1200&q=80",
+  },
+  {
+    id: "david",
+    firstName: "David",
+    age: 25,
+    pronouns: "er/ihm",
+    city: "Muenster",
+    selfDescription: "Podcasts, Design und lange Spaziergaenge. Ich freue mich ueber neugierige Menschen und Gespraeche mit etwas Tiefe.",
+    interests: ["Podcasts", "Design", "Spaziergaenge", "Cafes"],
+    dealbreaker: "Pro: Neugier, Empathie, gute Fragen | No-Gos: Arroganz, Unehrlichkeit",
+    conversationStyle: "thoughtful",
+    imageUri: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&w=1200&q=80",
+  },
 ];
 
 export class PrivateQaMatchError extends Error {
@@ -224,6 +273,42 @@ export function getUnseenPrivateQaProfileForOwner(
   }
 
   return null;
+}
+
+function getPrivateQaProfileTarget(template: PrivateQaProfileTemplate) {
+  return template.pronouns === "er/ihm" ? "Männer" : "Frauen";
+}
+
+function getUnseenCompatiblePrivateQaProfileForOwner(
+  ownerUserId: string,
+  rotationKey: string,
+  lookingFor: string,
+  previouslyMatchedProfileIds: ReadonlySet<string>,
+) {
+  const startIndex = (stableHash(ownerUserId) + getRotationOffset(rotationKey)) % PRIVATE_QA_PROFILES.length;
+
+  for (let offset = 0; offset < PRIVATE_QA_PROFILES.length; offset += 1) {
+    const template = PRIVATE_QA_PROFILES[(startIndex + offset) % PRIVATE_QA_PROFILES.length];
+    const ownerAcceptsProfile = lookingFor === "Alle" || lookingFor === getPrivateQaProfileTarget(template);
+
+    if (ownerAcceptsProfile && !previouslyMatchedProfileIds.has(template.id)) {
+      return template;
+    }
+  }
+
+  return null;
+}
+
+function getPrivateQaIdentity(pronouns: "sie/ihr" | "er/ihm", lookingFor: string) {
+  if (lookingFor === "Alle") {
+    return "queer";
+  }
+
+  if (pronouns === "er/ihm") {
+    return lookingFor === "Männer" ? "schwul" : "hetero";
+  }
+
+  return lookingFor === "Frauen" ? "lesbisch" : "hetero";
 }
 
 export function getPrivateQaPartnerEmail(ownerUserId: string, profileTemplateId?: string) {
@@ -319,7 +404,12 @@ export async function getOrCreatePrivateQaPartner({
     }
   }
 
-  const template = getUnseenPrivateQaProfileForOwner(owner.id, rotationKey, previouslyMatchedProfileIds);
+  const template = getUnseenCompatiblePrivateQaProfileForOwner(
+    owner.id,
+    rotationKey,
+    owner.profile.lookingFor,
+    previouslyMatchedProfileIds,
+  );
 
   if (!template) {
     throw new PrivateQaMatchError("NO_UNSEEN_PRIVATE_QA_PROFILE");
@@ -332,6 +422,8 @@ export async function getOrCreatePrivateQaPartner({
     : owner.profile.pronouns === "sie/ihr"
       ? "Frauen"
       : "Alle";
+  const qaPartnerPronouns = template.pronouns ?? "sie/ihr";
+  const qaPartnerIdentity = getPrivateQaIdentity(qaPartnerPronouns, ownerTarget);
   const photoUrls = [
     template.imageUri,
     `${template.imageUri}&sat=-8`,
@@ -353,8 +445,8 @@ export async function getOrCreatePrivateQaPartner({
             age: qaPartnerAge,
             city: template.city,
             selfDescription: `${template.selfDescription} Choice-Testprofil fuer die geschlossene Testphase.`,
-            pronouns: "sie/ihr",
-            identity: "hetero",
+            pronouns: qaPartnerPronouns,
+            identity: qaPartnerIdentity,
             lookingFor: ownerTarget,
             datingIntent: "intentional-dating",
             ageRangeMin: Math.max(18, owner.profile.age - 4),
@@ -371,8 +463,8 @@ export async function getOrCreatePrivateQaPartner({
             age: qaPartnerAge,
             city: template.city,
             selfDescription: `${template.selfDescription} Choice-Testprofil fuer die geschlossene Testphase.`,
-            pronouns: "sie/ihr",
-            identity: "hetero",
+            pronouns: qaPartnerPronouns,
+            identity: qaPartnerIdentity,
             lookingFor: ownerTarget,
             datingIntent: "intentional-dating",
             ageRangeMin: Math.max(18, owner.profile.age - 4),
@@ -398,8 +490,8 @@ export async function getOrCreatePrivateQaPartner({
           age: qaPartnerAge,
           city: template.city,
           selfDescription: `${template.selfDescription} Choice-Testprofil fuer die geschlossene Testphase.`,
-          pronouns: "sie/ihr",
-          identity: "hetero",
+          pronouns: qaPartnerPronouns,
+          identity: qaPartnerIdentity,
           lookingFor: ownerTarget,
           datingIntent: "intentional-dating",
           ageRangeMin: Math.max(18, owner.profile.age - 4),
@@ -505,12 +597,13 @@ export async function preparePrivateQaMatch({
     kind: "private-qa-match-prepared",
     contextKey: `private-qa-match-prepared:${match.id}:${owner.id}`,
     payload: {
-      title: "Dein Test-Match ist vorbereitet",
-      body: `Dein Match wird ${releaseDayLabel} um 09:00 Uhr freigeschaltet.`,
+      title: `Für ${releaseDayLabel} wurde ein Match für dich gefunden`,
+      body: `Wer es ist, bleibt bis ${releaseDayLabel} um 09:00 Uhr verborgen.`,
       channelId: "match-releases",
       data: {
         type: "private-qa-match-prepared",
         matchId: match.id,
+        scheduledFor: scheduledFor.toISOString(),
       },
     },
   });
