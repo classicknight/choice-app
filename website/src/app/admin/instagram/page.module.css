@@ -1,6 +1,12 @@
 .page {
   min-height: 100vh;
   padding: 48px 24px 80px;
+  color-scheme: dark;
+  color: #f8f2ff;
+  background:
+    radial-gradient(circle at top left, rgba(39, 183, 224, 0.14), transparent 24%),
+    radial-gradient(circle at bottom right, rgba(221, 54, 118, 0.14), transparent 26%),
+    linear-gradient(180deg, #09070f, #0d0914 52%, #09070f);
 }
 
 .shell {

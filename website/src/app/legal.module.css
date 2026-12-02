@@ -1,7 +1,17 @@
 .page {
-  width: min(900px, calc(100% - 40px));
-  margin: 0 auto;
-  padding: 28px 0 72px;
+  min-height: 100vh;
+  padding: 28px 24px 56px;
+  color: #1d1014;
+  background:
+    radial-gradient(circle at 88% 2%, rgba(246, 184, 191, 0.55), transparent 24%),
+    #fff9f5;
+}
+
+.header,
+.card,
+.footerSpace {
+  width: min(940px, 100%);
+  margin-inline: auto;
 }
 
 .header {
@@ -9,85 +19,83 @@
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  margin-bottom: 28px;
+  margin-bottom: 30px;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  min-height: 42px;
-  padding: 0 18px;
+  min-height: 46px;
+  padding: 0 20px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  color: #a9e6ff;
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.18em;
+  background: #1d1014;
+  color: #fff9f5;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
 .backLink {
-  color: rgba(243, 234, 255, 0.8);
-  font-size: 0.92rem;
+  color: rgba(29, 16, 20, 0.72);
+  font-size: 0.88rem;
+  font-weight: 800;
 }
 
 .card {
-  padding: 28px;
-  border-radius: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  background:
-    radial-gradient(circle at top right, rgba(76, 214, 255, 0.08), transparent 26%),
-    radial-gradient(circle at bottom left, rgba(255, 74, 130, 0.08), transparent 24%),
-    rgba(14, 11, 20, 0.94);
+  padding: clamp(26px, 5vw, 56px);
+  border: 1px solid rgba(29, 16, 20, 0.12);
+  border-radius: 42px;
+  background: rgba(255, 249, 245, 0.88);
+  box-shadow: 0 28px 80px rgba(90, 31, 48, 0.09);
 }
 
 .eyebrow {
-  color: #97e1ff;
-  font-size: 0.82rem;
-  font-weight: 800;
+  color: #8d2948;
+  font-size: 0.75rem;
+  font-weight: 900;
   letter-spacing: 0.18em;
   text-transform: uppercase;
 }
 
 .title {
-  margin-top: 10px;
-  color: #fcf7ff;
-  font-size: clamp(2rem, 4vw, 3rem);
-  line-height: 1.04;
+  margin-top: 12px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 500;
+  line-height: 0.98;
   letter-spacing: -0.05em;
 }
 
 .intro {
-  margin-top: 14px;
-  color: rgba(230, 221, 242, 0.78);
+  max-width: 720px;
+  margin-top: 20px;
+  color: rgba(83, 63, 69, 0.8);
   font-size: 0.98rem;
-  line-height: 1.65;
+  line-height: 1.7;
 }
 
 .section {
-  margin-top: 28px;
-  padding-top: 22px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.section:first-of-type {
-  margin-top: 32px;
+  margin-top: 34px;
+  padding-top: 28px;
+  border-top: 1px solid rgba(29, 16, 20, 0.12);
 }
 
 .sectionTitle {
-  color: #fff8ff;
-  font-size: 1.12rem;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.35rem;
+  font-weight: 500;
   line-height: 1.2;
-  font-weight: 800;
 }
 
 .text,
 .list,
 .info {
-  margin-top: 12px;
-  color: rgba(226, 218, 239, 0.78);
-  font-size: 0.95rem;
-  line-height: 1.7;
+  margin-top: 13px;
+  color: rgba(83, 63, 69, 0.82);
+  font-size: 0.94rem;
+  line-height: 1.75;
 }
 
 .info {
@@ -104,37 +112,36 @@
 }
 
 .note {
-  margin-top: 18px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: rgba(234, 227, 245, 0.8);
+  margin-top: 20px;
+  padding: 18px 20px;
+  border: 1px solid rgba(29, 16, 20, 0.1);
+  border-radius: 22px;
+  background: #f9e8e5;
+  color: rgba(83, 63, 69, 0.86);
   font-size: 0.92rem;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
 .link {
-  color: #9fe1ff;
+  color: #8d2948;
+  font-weight: 800;
 }
 
 .footerSpace {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 
 @media (max-width: 720px) {
   .page {
-    width: min(100% - 24px, 900px);
-    padding: 18px 0 56px;
+    padding: 18px 14px 42px;
   }
 
   .header {
-    flex-direction: column;
     align-items: flex-start;
+    flex-direction: column;
   }
 
   .card {
-    padding: 20px;
-    border-radius: 26px;
+    border-radius: 30px;
   }
 }

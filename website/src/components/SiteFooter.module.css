@@ -4,50 +4,75 @@
 
 .inner {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
-  padding: 18px 4px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 30px;
+  padding: 28px 0 0;
+  border-top: 1px solid rgba(29, 16, 20, 0.13);
 }
 
 .brandBlock {
   display: grid;
-  gap: 6px;
+  gap: 10px;
 }
 
 .brand {
-  color: #f8f2ff;
-  font-size: 0.95rem;
-  font-weight: 800;
-  letter-spacing: 0.16em;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #1d1014;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
+.brandIcon {
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 11px;
+}
+
+.brandIcon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .copy {
-  color: rgba(226, 218, 239, 0.62);
-  font-size: 0.88rem;
-  line-height: 1.45;
+  max-width: 430px;
+  color: rgba(83, 63, 69, 0.7);
+  font-size: 0.83rem;
+  line-height: 1.5;
 }
 
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
+  justify-content: flex-end;
+  gap: 18px;
 }
 
 .nav a {
-  color: rgba(248, 242, 255, 0.84);
-  font-size: 0.9rem;
+  color: rgba(29, 16, 20, 0.7);
+  font-size: 0.78rem;
+  font-weight: 700;
+  transition: color 180ms ease;
 }
 
 .nav a:hover {
-  color: #ffffff;
+  color: #8d2948;
 }
 
 @media (max-width: 720px) {
   .inner {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .nav {
+    justify-content: flex-start;
   }
 }

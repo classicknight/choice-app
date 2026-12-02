@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import styles from "./SiteFooter.module.css";
 
 export function SiteFooter() {
@@ -6,8 +7,13 @@ export function SiteFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <div className={styles.brandBlock}>
-          <span className={styles.brand}>Choice</span>
-          <p className={styles.copy}>Everyday a match. Weniger Feed, mehr Richtung.</p>
+          <span className={styles.brand}>
+            <span className={styles.brandIcon}>
+              <Image src="/choice-heart-arrow.png" alt="" width={42} height={42} />
+            </span>
+            Choice
+          </span>
+          <p className={styles.copy}>One person · one story. Weniger Auswahl, mehr Bedeutung.</p>
         </div>
 
         <nav className={styles.nav} aria-label="Rechtliches">
